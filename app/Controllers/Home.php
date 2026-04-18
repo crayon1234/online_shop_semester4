@@ -6,6 +6,6 @@ class Home extends BaseController
 {
     public function index(): string
     {
-        return view('v_home');
+        return view('v_Home');
     }
 }

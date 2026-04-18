@@ -51,19 +51,12 @@ if(uri_string()!=""){
   <?= $this->include('components/sidebar') ?>
 
   <main id="main" class="main">
-
     <div class="pagetitle">
-      <h1>Data Tables</h1>
+      <h1><?php echo $hlm ?></h1>
       <nav>
         <ol class="breadcrumb">
-            <li class="breadcrumb-item">Home</li>
-            <?php
-	            if($hlm!="Home"){
-	        ?>
-	        <li class="breadcrumb-item"><?php echo $hlm?></li> 
-	         <?php
-	        }
-            ?> 
+          <li class="breadcrumb-item"><a href="<?= base_url('/') ?>">Home</a></li>
+          <li class="breadcrumb-item active"><?php echo $hlm ?></li>
         </ol>
       </nav>
     </div><!-- End Page Title -->
@@ -71,14 +64,11 @@ if(uri_string()!=""){
     <section class="section">
       <div class="row">
         <div class="col-lg-12">
-
           <div class="card">
             <div class="card-body">
-                <h5 class="card-title"><?php echo $hlm?></h5>
-                <?= $this->renderSection('content') ?>
+              <?= $this->renderSection('content') ?>
             </div>
           </div>
-
         </div>
       </div>
     </section>
