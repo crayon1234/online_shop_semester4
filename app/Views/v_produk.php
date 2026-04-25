@@ -1,4 +1,9 @@
 <?= $this->extend('layout') ?>
 <?= $this->section('content') ?>
-ini halaman produk
+
+<div class="card-title">
+  <h5>Produk</h5>
+</div>
+<p>Ini halaman produk</p>
+
 <?= $this->endSection() ?>
