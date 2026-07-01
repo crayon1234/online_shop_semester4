@@ -12,7 +12,7 @@ if (session()->getFlashData('success')) {
 ?>
 <?php echo form_open('keranjang/edit') ?>
 <!-- Table with stripped rows -->
-<table class="table datatable">
+<table class="table">
     <thead>
         <tr>
             <th scope="col">Nama</th>
@@ -33,8 +33,8 @@ if (session()->getFlashData('success')) {
                     <td><?php echo $item['name'] ?></td>
                     <td><img src="<?php echo base_url() . "img/" . $item['options']['foto'] ?>" width="100px"></td>
                     <td><?php echo number_to_currency($item['price'], 'IDR') ?></td>
-                    <td><input type="number" min="1" name="qty<?php echo $i++ ?>" class="form-control" value="<?php echo $item['qty'] ?>"></td>
-                    <td><?php echo number_to_currency($item['subtotal'], 'IDR') ?></td>
+                    <td><input type="number" min="1" name="qty<?php echo $i++ ?>" class="form-control qty-input" value="<?php echo $item['qty'] ?>" data-price="<?php echo $item['price'] ?>"></td>
+                    <td class="subtotal-cell"><?php echo number_to_currency($item['subtotal'], 'IDR') ?></td>
                     <td>
                         <a href="<?php echo base_url('keranjang/delete/' . $item['rowid'] . '') ?>" class="btn btn-danger"><i class="bi bi-trash"></i></a>
                     </td> 
@@ -46,7 +46,7 @@ if (session()->getFlashData('success')) {
     </tbody>
 </table> 
 <!-- End Table with stripped rows -->
- <div class="alert alert-info">
+ <div class="alert alert-info" id="total-display">
     <?php echo "Total = " . number_to_currency($total, 'IDR') ?>
 </div>
 
@@ -56,4 +56,32 @@ if (session()->getFlashData('success')) {
     <a class="btn btn-success" href="<?php echo base_url() ?>checkout">Selesai Belanja</a>
 <?php endif; ?>
 <?php echo form_close() ?>
+
+<script>
+function formatRupiah(amount) {
+    return 'IDR\u00a0' + amount.toLocaleString('id-ID');
+}
+
+function hitungUlang() {
+    let grandTotal = 0;
+
+    document.querySelectorAll('.qty-input').forEach(function(input) {
+        const qty      = parseInt(input.value) || 0;
+        const price    = parseFloat(input.getAttribute('data-price')) || 0;
+        const subtotal = qty * price;
+
+        const row = input.closest('tr');
+        row.querySelector('.subtotal-cell').textContent = formatRupiah(subtotal);
+
+        grandTotal += subtotal;
+    });
+
+    document.getElementById('total-display').textContent = 'Total = ' + formatRupiah(grandTotal);
+}
+
+document.querySelectorAll('.qty-input').forEach(function(input) {
+    input.addEventListener('input', hitungUlang);
+});
+</script>
+
 <?= $this->endSection() ?>

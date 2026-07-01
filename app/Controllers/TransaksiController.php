@@ -15,7 +15,7 @@ class TransaksiController extends BaseController
     protected $transactionDetailModel;
     public function __construct()
     {
-        helper(['number', 'form']);
+        helper(['number', 'form', 'diskon']);
         $this->cart = service('cart');
         $this->transactionModel = new TransactionModel();
         $this->transactionDetailModel = new TransactionDetailModel(); 
@@ -101,12 +101,24 @@ class TransaksiController extends BaseController
         $service = new RajaOngkirService();
         $response = $service->getDestination('semarang');
         $response2 = $service->getCost('64999','65042','1000','jne');
+
+        // Hitung total unit untuk preview diskon di halaman checkout
+        $cartItems  = $this->cart->contents();
+        $totalUnit  = 0;
+        foreach ($cartItems as $item) {
+            $totalUnit += $item['qty'];
+        }
+        $subtotal   = $this->cart->total();
+        $diskon     = hitung_diskon($totalUnit, $subtotal);
         
         $data = [
-            'items' => $this->cart->contents(),
-            'total' => $this->cart->total(),
-            'response' => $response,
-                'response2' => $response2
+            'items'         => $cartItems,
+            'total'         => $subtotal,
+            'total_unit'    => $totalUnit,
+            'diskon_persen' => $diskon['persen'],
+            'diskon_nominal'=> $diskon['nominal'],
+            'response'      => $response,
+            'response2'     => $response2
         ];
 
         return view('v_checkout', $data);
@@ -181,18 +193,25 @@ class TransaksiController extends BaseController
         $db = \Config\Database::connect();
         $db->transStart(); 
     
-        $subtotal = 0;
+        $subtotal  = 0;
+        $totalUnit = 0;
         foreach ($cartItems as $item) {
-            $subtotal += $item['qty'] * $item['price'];
+            $subtotal  += $item['qty'] * $item['price'];
+            $totalUnit += $item['qty'];
         }
     
+        // Hitung diskon berdasarkan total unit
+        $diskon        = hitung_diskon($totalUnit, $subtotal);
+        $diskonNominal = $diskon['nominal'];
+
         $ongkir = (int) $this->request->getPost('ongkir');
     
         $transaction = [
             'username'    => $this->request->getPost('username'),
             'alamat'      => $this->request->getPost('alamat'),
             'ongkir'      => $ongkir,
-            'total_harga' => $subtotal + $ongkir,
+            'diskon'      => $diskonNominal,
+            'total_harga' => ($subtotal - $diskonNominal) + $ongkir,
             'status'      => 0, 
         ];
     

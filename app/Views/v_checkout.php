@@ -12,6 +12,8 @@
     'name' => 'total_harga', 
     'id' => 'total_harga']) ?>
 
+<?= form_hidden('diskon', (string) $diskon_nominal) ?>
+
 <div class="col-12">
     <?= form_label('Nama', 'nama', ['class' => 'form-label']) ?>
     <?= form_input([
@@ -85,8 +87,13 @@
               </tr>
               <tr>
                   <td colspan="2"></td>
-                  <td>Total</td>
-                  <td><span id="total"><?= number_to_currency($total, 'IDR') ?></span></td>
+                  <td class="text-danger">Diskon (<?= $diskon_persen ?>%)</td>
+                  <td class="text-danger" id="diskon_display">-<?= number_to_currency($diskon_nominal, 'IDR') ?></td>
+              </tr>
+              <tr>
+                  <td colspan="2"></td>
+                  <td><strong>Grand Total</strong></td>
+                  <td><strong><span id="total"><?= number_to_currency($total - $diskon_nominal, 'IDR') ?></span></strong></td>
               </tr>
           </tbody>
         </table>
@@ -102,14 +109,15 @@ $(document).ready(function() {
 
 let ongkir = 0;
 let subtotal = <?= $total ?>;
+let diskonNominal = <?= $diskon_nominal ?>;
 hitungTotal();
 
 function hitungTotal() {
-    let total = subtotal + ongkir;
+    let grandTotal = subtotal - diskonNominal + ongkir;
 
     $("#ongkir").val(ongkir);
-    $("#total").text(`IDR ${total.toLocaleString('id-ID')}`);
-    $("#total_harga").val(total);
+    $("#total").text(`IDR ${grandTotal.toLocaleString('id-ID')}`);
+    $("#total_harga").val(grandTotal);
 }
 
 $('#kelurahan').select2({
