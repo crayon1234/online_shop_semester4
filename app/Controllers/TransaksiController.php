@@ -15,7 +15,7 @@ class TransaksiController extends BaseController
     protected $transactionDetailModel;
     public function __construct()
     {
-        helper(['number', 'form', 'diskon']);
+        helper(['number', 'form', 'diskon', 'transaksi']);
         $this->cart = service('cart');
         $this->transactionModel = new TransactionModel();
         $this->transactionDetailModel = new TransactionDetailModel(); 
@@ -64,6 +64,11 @@ class TransaksiController extends BaseController
             ]);
         }
 
+        // Jika klik "Selesai Belanja", langsung redirect ke checkout
+        if ($this->request->getPost('goto_checkout')) {
+            return redirect()->to(base_url('checkout'));
+        }
+
         session()->setFlashdata(
             'success',
             'Keranjang berhasil diperbarui'
@@ -102,23 +107,28 @@ class TransaksiController extends BaseController
         $response = $service->getDestination('semarang');
         $response2 = $service->getCost('64999','65042','1000','jne');
 
-        // Hitung total unit untuk preview diskon di halaman checkout
+        // Hitung komponen untuk preview di halaman checkout
         $cartItems  = $this->cart->contents();
         $totalUnit  = 0;
         foreach ($cartItems as $item) {
             $totalUnit += $item['qty'];
         }
-        $subtotal   = $this->cart->total();
-        $diskon     = hitung_diskon($totalUnit, $subtotal);
-        
+        $subtotal       = $this->cart->total();
+        $diskon         = hitung_diskon($totalUnit, $subtotal);
+        $ppn            = hitung_ppn($subtotal);
+        $biaya_admin    = hitung_biaya_admin($subtotal);
+
         $data = [
-            'items'         => $cartItems,
-            'total'         => $subtotal,
-            'total_unit'    => $totalUnit,
-            'diskon_persen' => $diskon['persen'],
-            'diskon_nominal'=> $diskon['nominal'],
-            'response'      => $response,
-            'response2'     => $response2
+            'items'              => $cartItems,
+            'total'              => $subtotal,
+            'total_unit'         => $totalUnit,
+            'diskon_persen'      => $diskon['persen'],
+            'diskon_nominal'     => $diskon['nominal'],
+            'ppn_nominal'        => $ppn,
+            'biaya_admin_persen' => $biaya_admin['persen'],
+            'biaya_admin_nominal'=> $biaya_admin['nominal'],
+            'response'           => $response,
+            'response2'          => $response2,
         ];
 
         return view('v_checkout', $data);
@@ -200,19 +210,40 @@ class TransaksiController extends BaseController
             $totalUnit += $item['qty'];
         }
     
-        // Hitung diskon berdasarkan total unit
+        // 1. Diskon qty (dari tugas sebelumnya)
         $diskon        = hitung_diskon($totalUnit, $subtotal);
         $diskonNominal = $diskon['nominal'];
 
+        // 2. Kupon promo (dari form)
+        $kuponCode    = strtoupper(trim($this->request->getPost('kupon_code') ?? ''));
+        $diskonKupon  = hitung_diskon_kupon($subtotal, $kuponCode);
+        $diskonKuponNominal = $diskonKupon['nominal'];
+        // Simpan kode kupon kosong jika tidak valid
+        $kuponSimpan  = $diskonKupon['valid'] ? $kuponCode : null;
+
+        // 3. PPN 12% dari total harga (sebelum diskon kupon, sesuai soal)
+        $ppnNominal        = hitung_ppn($subtotal);
+
+        // 4. Biaya admin berjenjang dari total harga
+        $biayaAdmin        = hitung_biaya_admin($subtotal);
+        $biayaAdminNominal = $biayaAdmin['nominal'];
+
         $ongkir = (int) $this->request->getPost('ongkir');
+
+        // Grand total = subtotal - diskon_qty - diskon_kupon + ppn + biaya_admin + ongkir
+        $grandTotal = ($subtotal - $diskonNominal - $diskonKuponNominal + $ppnNominal + $biayaAdminNominal) + $ongkir;
     
         $transaction = [
-            'username'    => $this->request->getPost('username'),
-            'alamat'      => $this->request->getPost('alamat'),
-            'ongkir'      => $ongkir,
-            'diskon'      => $diskonNominal,
-            'total_harga' => ($subtotal - $diskonNominal) + $ongkir,
-            'status'      => 0, 
+            'username'     => $this->request->getPost('username'),
+            'alamat'       => $this->request->getPost('alamat'),
+            'ongkir'       => $ongkir,
+            'diskon'       => $diskonNominal,
+            'ppn'          => $ppnNominal,
+            'biaya_admin'  => $biayaAdminNominal,
+            'kupon_code'   => $kuponSimpan,
+            'diskon_kupon' => $diskonKuponNominal,
+            'total_harga'  => $grandTotal,
+            'status'       => 0, 
         ];
     
         // insert transaction
@@ -240,7 +271,7 @@ class TransaksiController extends BaseController
             return redirect()->back()->with('error', 'Gagal membuat transaksi');
         }
     
-    		//hapus session keranjang belanja 
+        //hapus session keranjang belanja 
         $this->cart->destroy();
         return redirect()->to(base_url());
     }

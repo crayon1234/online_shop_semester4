@@ -53,7 +53,7 @@ if (session()->getFlashData('success')) {
 <button type="submit" class="btn btn-primary">Perbarui Keranjang</button>
 <a class="btn btn-warning" href="<?php echo base_url() ?>keranjang/clear">Kosongkan Keranjang</a>
 <?php if (!empty($items)) : ?>
-    <a class="btn btn-success" href="<?php echo base_url() ?>checkout">Selesai Belanja</a>
+    <button type="submit" name="goto_checkout" value="1" class="btn btn-success">Selesai Belanja</button>
 <?php endif; ?>
 <?php echo form_close() ?>
 
@@ -79,8 +79,17 @@ function hitungUlang() {
     document.getElementById('total-display').textContent = 'Total = ' + formatRupiah(grandTotal);
 }
 
+// Auto-submit dengan debounce 800ms setelah qty diubah
+let debounceTimer;
 document.querySelectorAll('.qty-input').forEach(function(input) {
-    input.addEventListener('input', hitungUlang);
+    input.addEventListener('input', function() {
+        hitungUlang();
+
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function() {
+            document.querySelector('form').submit();
+        }, 800);
+    });
 });
 </script>
 
